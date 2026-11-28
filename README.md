@@ -54,8 +54,19 @@ painel-epidemiologico-srag/
 
 ### 1. Banco de Dados (MySQL 8.0)
 
-1. Crie o banco de dados `influ_db` e execute o script de criação das tabelas e índices em `database/ddl_influ_db.sql`.
-2. Baixe o arquivo CSV do SIVEP-Gripe 2019 (`INFLUD19`), coloque-o na pasta configurada na variável `secure_file_priv` do seu MySQL e execute `database/carga_influ_db.sql`.
+1. Crie e selecione o banco de dados `influ_db` no seu MySQL local:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS influ_db;
+   USE influ_db;
+   ```
+2. Importe o arquivo database/influ_dbPOPULADA.sql:
+  - Pelo MySQL Command Line: 
+  ```sql
+   SOURCE caminho/para/o/projeto/database/influ_dbPOPULADA.sql;
+   ```
+
+  - Pelo MySQL WOrkbench:
+  Server → Data Import, marque Import from Self-Contained File, selecione database/influ_dbPOPULADA.sql, escolha influ_db em Default Target Schema e clique em Start Import.
 
 ### 2. Backend (FastAPI)
 
