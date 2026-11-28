@@ -1,10 +1,15 @@
 -- Consultas da Parte 3 (versao entregue no relatorio).
 
--- Q1: total de notificacoes confirmadas com Influenza tipo B
-select count(distinct notificacao.numero_notificacao) as qtd_flu_b
-from notificacao
-join detecta on detecta.numero_notificacao = notificacao.numero_notificacao
-where sigla_agente = 'FLU_B';
+-- Q1: qtd com influenza tipo B e nao foram vacinadas 
+
+select count( notificacao.numero_notificacao) as qtd_flu_b 
+from notificacao 
+where vacinada_gripe = 2 and numero_notificacao 
+in (
+    select numero_notificacao 
+    from detecta 
+    where sigla_agente = 'FLU_B');
+
 
 -- Q2: municipios com numero de obitos acima da media
 select nome, uf, COUNT(*) as total
