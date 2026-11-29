@@ -29,7 +29,7 @@ export default function FilterSidebar({ filtros, aoMudar, opcoes, semAgente, err
   const dados = opcoes.dados
 
   return (
-    <aside className="space-y-4 border-b border-black/10 bg-[#fcfcfb] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+    <aside className="space-y-4 border-b border-black/10 bg-[#87c5ff68] p-4 lg:sticky lg:top-[73px] h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
       <h2 className="text-sm font-semibold uppercase tracking-wide">Filtros globais</h2>
       {opcoes.erro && (
         <p role="alert" className="text-sm text-red-800">
@@ -125,7 +125,7 @@ export default function FilterSidebar({ filtros, aoMudar, opcoes, semAgente, err
 
       <button
         type="button"
-        className="w-full rounded border border-black/20 px-3 py-2 text-sm font-medium hover:bg-black/5"
+        className="w-full rounded border border-black/50 px-3 py-2 text-sm font-medium hover:bg-black/5"
         onClick={() => aoMudar(SEM_FILTROS)}
       >
         Limpar filtros

@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 body {
-  background: #f9f9f7;
-  color: #0b0b0b;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #87c5ff68;
+  color: #0f172a;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
