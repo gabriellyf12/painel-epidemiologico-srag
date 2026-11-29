@@ -44,44 +44,68 @@ export default function App() {
   const consulta = criticos ? { ...aplicados, agente: '' } : aplicados
 
   return (
-    <div className="min-h-screen lg:flex">
-      <FilterSidebar
-        filtros={filtros}
-        aoMudar={setFiltros}
-        opcoes={opcoes}
-        semAgente={criticos}
-        erroIdade={erroIdade}
-      />
-      <main className="min-w-0 flex-1 space-y-4 p-4">
-        <h1 className="text-xl font-semibold">
-          Painel Epidemiológico SRAG – SIVEP-Gripe 2019
-        </h1>
-        <KpiCards filtros={consulta} />
-        <nav className="flex flex-wrap gap-1 border-b border-black/10" aria-label="Seções">
-          {ABAS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={aba === item.id ? 'page' : undefined}
-              onClick={() => setAba(item.id)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-                aba === item.id ? 'border-black' : 'border-transparent text-[#52514e]'
-              }`}
-            >
-              {item.nome}
-            </button>
-          ))}
-        </nav>
-        {aba === 'mapa' && (
-          <>
-            <BrazilMap filtros={consulta} />
-            <TimelineChart filtros={consulta} />
-          </>
-        )}
-        {aba === 'sintomas' && <SymptomsChart filtros={consulta} />}
-        {aba === 'agentes' && <AgentsChart filtros={consulta} />}
-        {criticos && <CasesTable key={montarQuery(consulta)} filtros={consulta} />}
-      </main>
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-30 w-full bg-blue-800 border-b border-blue-900 px-6 py-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-white">
+              Painel Epidemiológico SRAG – SIVEP-Gripe 2019
+            </h1>
+            <p className="text-xs text-blue-100 mt-0.5">
+              Vigilância epidemiológica de casos hospitalizados • SIVEP-Gripe / DATASUS
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1">
+        <FilterSidebar
+          filtros={filtros}
+          aoMudar={setFiltros}
+          opcoes={opcoes}
+          semAgente={criticos}
+          erroIdade={erroIdade}
+        />
+
+        <main className="min-w-0 flex-1 space-y-5 px-6 pb-6">
+          <div className="sticky top-[78px] z-20 -mx-6 bg-slate-50/95 backdrop-blur pt-5 border-b border-slate-200">
+  <div className="px-6 pb-4">
+    <KpiCards filtros={consulta} />
+  </div>
+
+  <nav
+    className="flex flex-wrap gap-1 bg-blue-50 border-t border-blue-100 px-6 pt-1.5"
+    aria-label="Seções"
+  >
+    {ABAS.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        aria-current={aba === item.id ? 'page' : undefined}
+        onClick={() => setAba(item.id)}
+        className={`-mb-px rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+          aba === item.id
+            ? 'border-blue-800 bg-white text-blue-800 font-semibold shadow-sm'
+            : 'border-transparent text-slate-600 hover:bg-blue-100/70 hover:text-blue-900'
+        }`}
+      >
+        {item.nome}
+      </button>
+    ))}
+  </nav>
+</div>  
+
+          {aba === 'mapa' && (
+            <>
+              <BrazilMap filtros={consulta} />
+              <TimelineChart filtros={consulta} />
+            </>
+          )}
+          {aba === 'sintomas' && <SymptomsChart filtros={consulta} />}
+          {aba === 'agentes' && <AgentsChart filtros={consulta} />}
+          {criticos && <CasesTable key={montarQuery(consulta)} filtros={consulta} />}
+        </main>
+      </div>
     </div>
   )
 }
