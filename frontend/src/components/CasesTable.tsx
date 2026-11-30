@@ -1,24 +1,11 @@
 import { useState } from 'react'
 import { montarQuery, urlExportacao, type Filtros, type PaginaCasos } from '../services/api'
-import { fmtData, fmtInteiro } from '../services/formato'
+import { EVOLUCAO, fmtData, fmtInteiro, rotulo, SUPORTE } from '../services/formato'
 import { useDados } from '../services/useDados'
+import Paginacao from './Paginacao'
 import { Painel } from './Painel'
 
 const TAMANHO = 20
-
-const EVOLUCAO: Record<number, string> = {
-  1: 'Cura',
-  2: 'Óbito',
-  3: 'Óbito por outras causas',
-  9: 'Ignorado',
-}
-
-const SUPORTE: Record<number, string> = {
-  1: 'Invasivo',
-  2: 'Não invasivo',
-  3: 'Não usou',
-  9: 'Ignorado',
-}
 
 const COLUNAS = [
   'Nº da notificação',
@@ -81,41 +68,20 @@ export default function CasesTable({ filtros }: { filtros: Filtros }) {
                       <td className="pr-3">
                         {caso.municipio ? `${caso.municipio} / ${caso.uf ?? '—'}` : '—'}
                       </td>
-                      <td className="pr-3">
-                        {caso.evolucao === null ? '—' : EVOLUCAO[caso.evolucao]}
-                      </td>
-                      <td className="pr-3">
-                        {caso.suporte_ventilatorio === null
-                          ? '—'
-                          : SUPORTE[caso.suporte_ventilatorio]}
-                      </td>
+                      <td className="pr-3">{rotulo(EVOLUCAO, caso.evolucao)}</td>
+                      <td className="pr-3">{rotulo(SUPORTE, caso.suporte_ventilatorio)}</td>
                       <td>{caso.comorbidades ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="mt-3 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                className={BOTAO}
-                disabled={pagina <= 1}
-                onClick={() => setPagina(pagina - 1)}
-              >
-                Anterior
-              </button>
-              <span className="text-sm">
-                Página {fmtInteiro(pagina)} de {fmtInteiro(paginas)}
-              </span>
-              <button
-                type="button"
-                className={BOTAO}
-                disabled={pagina >= paginas}
-                onClick={() => setPagina(pagina + 1)}
-              >
-                Próxima
-              </button>
-            </div>
+            <Paginacao
+              pagina={pagina}
+              paginas={paginas}
+              aoMudar={setPagina}
+              ocupado={estado.carregando}
+            />
           </>
         )
       }}

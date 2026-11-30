@@ -4,6 +4,7 @@ import BrazilMap from './components/BrazilMap'
 import CasesTable from './components/CasesTable'
 import FilterSidebar from './components/FilterSidebar'
 import KpiCards from './components/KpiCards'
+import ParteTres from './components/ParteTres'
 import SymptomsChart from './components/SymptomsChart'
 import TimelineChart from './components/TimelineChart'
 import { montarQuery, SEM_FILTROS, type Filtros, type OpcoesFiltros } from './services/api'
@@ -14,6 +15,7 @@ const ABAS = [
   { id: 'sintomas', nome: 'Sintomas' },
   { id: 'agentes', nome: 'Agentes' },
   { id: 'criticos', nome: 'Casos críticos' },
+  { id: 'parte3', nome: 'Consultas da Parte 3' },
 ] as const
 
 type Aba = (typeof ABAS)[number]['id']
@@ -40,12 +42,14 @@ export default function App() {
   }, [filtros, erroIdade])
 
   const criticos = aba === 'criticos'
+  // As consultas da Parte 3 nao usam filtros nem os cartoes do painel
+  const parte3 = aba === 'parte3'
   // Nos casos criticos, cartoes e tabela ignoram o filtro de agente
   const consulta = criticos ? { ...aplicados, agente: '' } : aplicados
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 w-full bg-blue-800 border-b border-blue-900 px-6 py-4 shadow-sm">
+      <header className="z-30 w-full bg-blue-800 border-b border-blue-900 px-6 py-4 shadow-sm lg:sticky lg:top-0">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-white">
@@ -58,20 +62,25 @@ export default function App() {
         </div>
       </header>
 
-      <div className="flex flex-1">
+      {/* No celular os filtros ficam acima do conteudo */}
+      <div className="flex flex-1 flex-col lg:flex-row">
         <FilterSidebar
           filtros={filtros}
           aoMudar={setFiltros}
           opcoes={opcoes}
           semAgente={criticos}
+          semFiltros={parte3}
           erroIdade={erroIdade}
         />
 
-        <main className="min-w-0 flex-1 space-y-5 px-6 pb-6">
-          <div className="sticky top-[78px] z-20 -mx-6 bg-slate-50/95 backdrop-blur pt-5 border-b border-slate-200">
-  <div className="px-6 pb-4">
-    <KpiCards filtros={consulta} />
-  </div>
+        <main className="min-w-0 flex-1 space-y-5 px-4 pb-6 sm:px-6">
+          {/* O bloco so fica fixo em telas largas, para nao cobrir o conteudo */}
+          <div className="z-20 -mx-4 bg-slate-50/95 backdrop-blur pt-5 border-b border-slate-200 sm:-mx-6 lg:sticky lg:top-[79px]">
+  {!parte3 && (
+    <div className="px-4 pb-4 sm:px-6">
+      <KpiCards filtros={consulta} />
+    </div>
+  )}
 
   <nav
     className="flex flex-wrap gap-1 bg-blue-50 border-t border-blue-100 px-6 pt-1.5"
@@ -104,6 +113,7 @@ export default function App() {
           {aba === 'sintomas' && <SymptomsChart filtros={consulta} />}
           {aba === 'agentes' && <AgentsChart filtros={consulta} />}
           {criticos && <CasesTable key={montarQuery(consulta)} filtros={consulta} />}
+          {parte3 && <ParteTres />}
         </main>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { Bar, BarChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } fro
 import { montarQuery, type Agente, type Filtros } from '../services/api'
 import { CORES, fmtDecimal, fmtInteiro } from '../services/formato'
 import { useDados } from '../services/useDados'
+import { useTelaEstreita } from '../services/useTelaEstreita'
 import { Painel, TabelaDados, textoDaLegenda } from './Painel'
 
 // A cor acompanha o desfecho, mesmo quando os filtros mudam
@@ -14,6 +15,7 @@ const DESFECHOS = [
 
 export default function AgentsChart({ filtros }: { filtros: Filtros }) {
   const estado = useDados<Agente[]>(`/api/agentes${montarQuery(filtros)}`)
+  const estreita = useTelaEstreita()
 
   return (
     <Painel
@@ -26,7 +28,8 @@ export default function AgentsChart({ filtros }: { filtros: Filtros }) {
           <p className="text-sm text-[#52514e]">Nenhum agente detectado neste recorte.</p>
         ) : (
           <>
-            <ResponsiveContainer width="100%" height={agentes.length * 36 + 90}>
+            {/* No celular a legenda ocupa mais linhas */}
+            <ResponsiveContainer width="100%" height={agentes.length * 36 + (estreita ? 140 : 90)}>
               <BarChart data={agentes} layout="vertical" stackOffset="expand">
                 <XAxis
                   type="number"
@@ -36,10 +39,10 @@ export default function AgentsChart({ filtros }: { filtros: Filtros }) {
                 <YAxis
                   type="category"
                   dataKey="descricao"
-                  width={200}
+                  width={estreita ? 104 : 200}
                   interval={0}
                   tickLine={false}
-                  tick={{ fill: CORES.texto, fontSize: 12 }}
+                  tick={{ fill: CORES.texto, fontSize: estreita ? 11 : 12 }}
                 />
                 <Tooltip
                   formatter={(v, _nome, item) =>

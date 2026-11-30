@@ -7,9 +7,11 @@ interface PropsPainel<T> {
   descricao?: string
   estado: Estado<T>
   children: (dados: T) => ReactNode
+  // Aparece mesmo durante o carregamento ou em caso de erro
+  rodape?: ReactNode
 }
 
-export function Painel<T>({ titulo, descricao, estado, children }: PropsPainel<T>) {
+export function Painel<T>({ titulo, descricao, estado, children, rodape }: PropsPainel<T>) {
   return (
     <section className="rounded-lg border border-black/10 bg-[#fcfcfb] p-4">
       <h2 className="text-base font-semibold">{titulo}</h2>
@@ -27,6 +29,7 @@ export function Painel<T>({ titulo, descricao, estado, children }: PropsPainel<T
           </div>
         )}
       </div>
+      {rodape}
     </section>
   )
 }
