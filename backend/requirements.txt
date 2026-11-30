@@ -1,4 +1,4 @@
-fastapi
-uvicorn
-mysql-connector-python
-python-dotenv
+fastapi==0.165.0
+uvicorn==0.54.0
+mysql-connector-python==26.10.0
+python-dotenv==1.2.4
