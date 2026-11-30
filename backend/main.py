@@ -2,6 +2,7 @@
 import csv
 import io
 import logging
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
@@ -18,7 +19,7 @@ app = FastAPI(title="Painel Epidemiológico de SRAG")
 # Permite que o frontend (Vite) acesse a API. Somente leitura.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["GET"],
 )
 
@@ -49,7 +50,7 @@ def filtros_globais(
     agente: Annotated[str | None, Query(max_length=10)] = None,
     evolucao: Annotated[int | None, Query(ge=1, le=9)] = None,
 ):
-    """Query parameters opcionais, compartilhados pelas rotas Q1 a Q6."""
+    """Query parameters opcionais, compartilhados pelas rotas do painel."""
     if idade_min is not None and idade_max is not None and idade_min > idade_max:
         raise HTTPException(
             status_code=422, detail="idade_min não pode ser maior que idade_max"
@@ -65,6 +66,10 @@ def filtros_globais(
 
 
 Filtros = Annotated[dict, Depends(filtros_globais)]
+
+# Limites da paginacao, usados por todas as rotas paginadas
+Pagina = Annotated[int, Query(ge=1, le=1_000_000)]
+Tamanho = Annotated[int, Query(ge=1, le=100)]
 
 
 def decimal_para_float(valor, casas=1):
@@ -88,8 +93,8 @@ def opcoes_dos_filtros():
 
 @app.get("/api/kpis")
 def kpis(filtros: Filtros):
-    """Q1: indicadores gerais do recorte."""
-    linha = consultar(queries.Q1_KPIS, filtros)[0]
+    """Indicadores gerais do recorte."""
+    linha = consultar(queries.PAINEL_KPIS, filtros)[0]
     return {
         "total_notificacoes": int(linha["total_notificacoes"]),
         "internacoes_uti": int(linha["internacoes_uti"]),
@@ -101,9 +106,9 @@ def kpis(filtros: Filtros):
 
 @app.get("/api/panorama-uf")
 def panorama_uf(filtros: Filtros):
-    """Q2: casos e letalidade por UF, comparados com a referencia nacional."""
+    """Casos e letalidade por UF, comparados com a referencia nacional."""
     resultado = []
-    for linha in consultar(queries.Q2_PANORAMA_UF, filtros):
+    for linha in consultar(queries.PAINEL_PANORAMA_UF, filtros):
         letalidade = linha["letalidade"]
         nacional = linha["letalidade_nacional"]
         media_casos = linha["media_casos_por_uf"]
@@ -129,26 +134,26 @@ def panorama_uf(filtros: Filtros):
 
 @app.get("/api/sintomas")
 def sintomas(filtros: Filtros):
-    """Q3: frequencia de cada sintoma, inclusive os sem ocorrencia."""
-    return consultar(queries.Q3_SINTOMAS, filtros)
+    """Frequencia de cada sintoma, inclusive os sem ocorrencia."""
+    return consultar(queries.PAINEL_SINTOMAS, filtros)
 
 
 @app.get("/api/agentes")
 def agentes(filtros: Filtros):
-    """Q4: desfechos por agente etiologico."""
-    return consultar(queries.Q4_AGENTES, filtros)
+    """Desfechos por agente etiologico."""
+    return consultar(queries.PAINEL_AGENTES, filtros)
 
 
 @app.get("/api/casos-criticos")
 def casos_criticos(
     filtros: Filtros,
-    pagina: Annotated[int, Query(ge=1)] = 1,
-    tamanho: Annotated[int, Query(ge=1, le=100)] = 20,
+    pagina: Pagina = 1,
+    tamanho: Tamanho = 20,
 ):
-    """Q5: lista paginada de casos em UTI sem agente detectado."""
-    total = consultar(queries.Q5_CASOS_CRITICOS_TOTAL, filtros)[0]["total"]
+    """Lista paginada de casos em UTI sem agente detectado."""
+    total = consultar(queries.PAINEL_CASOS_CRITICOS_TOTAL, filtros)[0]["total"]
     itens = consultar(
-        queries.Q5_CASOS_CRITICOS_PAGINA,
+        queries.PAINEL_CASOS_CRITICOS_PAGINA,
         {**filtros, "limite": tamanho, "deslocamento": (pagina - 1) * tamanho},
     )
     return {"total": total, "pagina": pagina, "tamanho": tamanho, "itens": itens}
@@ -156,8 +161,8 @@ def casos_criticos(
 
 @app.get("/api/casos-criticos/exportar")
 def exportar_casos_criticos(filtros: Filtros):
-    """Q5: todos os casos criticos do recorte em CSV."""
-    linhas = consultar(queries.Q5_CASOS_CRITICOS, filtros)
+    """Todos os casos criticos do recorte em CSV."""
+    linhas = consultar(queries.PAINEL_CASOS_CRITICOS, filtros)
     colunas = [
         "numero_notificacao",
         "data_notificacao",
@@ -184,12 +189,90 @@ def exportar_casos_criticos(filtros: Filtros):
 
 @app.get("/api/sazonalidade")
 def sazonalidade(filtros: Filtros):
-    """Q6: notificacoes e obitos por semana epidemiologica de 2019."""
+    """Notificacoes e obitos por semana epidemiologica de 2019."""
     return [
         {
             "semana": int(linha["semana"]),
             "notificacoes": int(linha["notificacoes"]),
             "obitos": int(linha["obitos"]),
         }
-        for linha in consultar(queries.Q6_SAZONALIDADE, filtros)
+        for linha in consultar(queries.PAINEL_SAZONALIDADE, filtros)
     ]
+
+
+# ---------------------------------------------------------------------------
+# Consultas da Parte 3 (numeracao do relatorio). Nao usam os filtros globais.
+# ---------------------------------------------------------------------------
+
+
+@lru_cache(maxsize=None)
+def contar_linhas(sql_total):
+    """Conta as linhas uma vez e guarda o total enquanto a API estiver ligada.
+
+    A contagem da Q6 e demorada e os dados nao mudam durante o uso. Se o banco
+    for reimportado, reinicie a API. Uma falha nao e guardada.
+    """
+    return consultar(sql_total)[0]["total"]
+
+
+def pagina_parte3(sql_pagina, sql_total, pagina, tamanho):
+    itens = consultar(
+        sql_pagina, {"limite": tamanho, "deslocamento": (pagina - 1) * tamanho}
+    )
+    return {
+        "total": contar_linhas(sql_total),
+        "pagina": pagina,
+        "tamanho": tamanho,
+        "itens": itens,
+    }
+
+
+@app.get("/api/parte3/q1")
+def parte3_q1():
+    """Q1: notificacoes com Influenza B e resposta "nao" para vacina da gripe."""
+    return consultar(queries.P3_Q1)[0]
+
+
+@app.get("/api/parte3/q2")
+def parte3_q2():
+    """Q2: municipios com numero de obitos acima da media."""
+    return consultar(queries.P3_Q2)
+
+
+@app.get("/api/parte3/q3")
+def parte3_q3():
+    """Q3: frequencia de todos os sintomas nos casos que evoluiram para obito."""
+    return consultar(queries.P3_Q3)
+
+
+@app.get("/api/parte3/q4")
+def parte3_q4(pagina: Pagina = 1, tamanho: Tamanho = 20):
+    """Q4: notificacoes registradas no mesmo municipio de residencia."""
+    return pagina_parte3(queries.P3_Q4_PAGINA, queries.P3_Q4_TOTAL, pagina, tamanho)
+
+
+@app.get("/api/parte3/q5")
+def parte3_q5():
+    """Q5: media de idade nos obitos."""
+    media = consultar(queries.P3_Q5)[0]["media_idade"]
+    return {"media_idade": decimal_para_float(media)}
+
+
+@app.get("/api/parte3/q6")
+def parte3_q6(pagina: Pagina = 1, tamanho: Tamanho = 20):
+    """Q6: ficha geral das notificacoes."""
+    return pagina_parte3(queries.P3_Q6_PAGINA, queries.P3_Q6_TOTAL, pagina, tamanho)
+
+
+@app.get("/api/parte3/sql")
+def parte3_sql():
+    """Texto das consultas executadas, exibido pelo botao "Ver SQL"."""
+    executadas = {
+        "q1": queries.P3_Q1,
+        "q2": queries.P3_Q2,
+        "q3": queries.P3_Q3,
+        "q4": queries.P3_Q4_PAGINA,
+        "q5": queries.P3_Q5,
+        "q6": queries.P3_Q6_PAGINA,
+    }
+    return {nome: sql.strip() for nome, sql in executadas.items()}

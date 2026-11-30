@@ -1,12 +1,14 @@
-"""Consultas SQL usadas pela API (Q1 a Q6 da especificacao tecnica).
+"""Consultas SQL usadas pela API.
+
+Ha dois grupos:
+- PAINEL_*: consultas do painel com filtros globais (especificacao tecnica).
+- P3_Q1 a P3_Q6: consultas da Parte 3. A numeracao Q1 a Q6 e a do relatorio.
 
 Os valores escolhidos pelo usuario NUNCA sao concatenados no SQL: eles vao
 como parametros nomeados, no formato %(nome)s. Parametro nulo (None vira NULL)
 significa "sem filtro". A concatenacao abaixo junta apenas trechos fixos.
 
 Como o sinal de porcentagem marca os parametros, nao o use nos textos SQL.
-
-Ao final, estão as consultas que fizemos na parte 3 do relatório.
 """
 
 # ---------------------------------------------------------------------------
@@ -58,10 +60,10 @@ FILTRO_SEXOS = "select distinct sexo from notificacao where sexo is not null ord
 FILTRO_AGENTES = "select sigla, descricao from agente order by descricao"
 
 # ---------------------------------------------------------------------------
-# Q1: indicadores gerais (agregacao e multiplas juncoes)
+# Painel: indicadores gerais (agregacao e multiplas juncoes)
 # ---------------------------------------------------------------------------
 
-Q1_KPIS = """
+PAINEL_KPIS = """
     select
         count(*) as total_notificacoes,
         coalesce(sum(n.uti = 1), 0) as internacoes_uti,
@@ -72,12 +74,12 @@ Q1_KPIS = """
 """ + _BASE + " where " + _FILTROS
 
 # ---------------------------------------------------------------------------
-# Q2: panorama por UF de notificacao (GROUP BY e subconsultas escalares)
+# Painel: panorama por UF de notificacao (GROUP BY e subconsultas escalares)
 # ---------------------------------------------------------------------------
 
 # As subconsultas calculam a referencia nacional: aplicam os mesmos filtros,
 # menos o de UF.
-Q2_PANORAMA_UF = """
+PAINEL_PANORAMA_UF = """
     select
         m.uf,
         count(*) as total_casos,
@@ -95,13 +97,13 @@ Q2_PANORAMA_UF = """
 """
 
 # ---------------------------------------------------------------------------
-# Q3: frequencia dos sintomas (LEFT JOIN e GROUP BY)
+# Painel: frequencia dos sintomas (LEFT JOIN e GROUP BY)
 # ---------------------------------------------------------------------------
 
 # Os filtros ficam dentro da subconsulta, que conta os sintomas do recorte. O
 # LEFT JOIN a partir de sintoma preserva os que nao tem ocorrencia, e o
 # coalesce mostra zero. Filtrar em um WHERE externo eliminaria esses sintomas.
-Q3_SINTOMAS = """
+PAINEL_SINTOMAS = """
     select s.sigla, s.descricao, coalesce(contagem.total, 0) as total_casos
     from sintoma s
     left join (
@@ -116,12 +118,12 @@ Q3_SINTOMAS = """
 """
 
 # ---------------------------------------------------------------------------
-# Q4: agentes etiologicos por desfecho (juncoes entre 3+ tabelas e GROUP BY)
+# Painel: agentes etiologicos por desfecho (juncoes entre 3+ tabelas e GROUP BY)
 # ---------------------------------------------------------------------------
 
 # count(distinct) evita contar duas vezes a notificacao positiva para o mesmo
 # agente nos dois metodos (RT-PCR e antigeno).
-Q4_AGENTES = """
+PAINEL_AGENTES = """
     select
         ag.sigla,
         ag.descricao,
@@ -141,7 +143,7 @@ Q4_AGENTES = """
 """
 
 # ---------------------------------------------------------------------------
-# Q5: casos criticos, em UTI e sem agente detectado (NOT EXISTS)
+# Painel: casos criticos, em UTI e sem agente detectado (NOT EXISTS)
 # ---------------------------------------------------------------------------
 
 _CONDICAO_CRITICOS = """
@@ -151,11 +153,11 @@ _CONDICAO_CRITICOS = """
     )
     and """ + _FILTROS
 
-Q5_CASOS_CRITICOS_TOTAL = (
+PAINEL_CASOS_CRITICOS_TOTAL = (
     "select count(*) as total " + _BASE + " where " + _CONDICAO_CRITICOS
 )
 
-Q5_CASOS_CRITICOS = """
+PAINEL_CASOS_CRITICOS = """
     select
         n.numero_notificacao,
         n.data_notificacao,
@@ -175,17 +177,17 @@ Q5_CASOS_CRITICOS = """
     order by n.data_notificacao desc, n.numero_notificacao
 """
 
-Q5_CASOS_CRITICOS_PAGINA = Q5_CASOS_CRITICOS + " limit %(limite)s offset %(deslocamento)s"
+PAINEL_CASOS_CRITICOS_PAGINA = PAINEL_CASOS_CRITICOS + " limit %(limite)s offset %(deslocamento)s"
 
 # ---------------------------------------------------------------------------
-# Q6: casos e obitos por semana epidemiologica de 2019 (juncoes e GROUP BY)
+# Painel: casos e obitos por semana epidemiologica de 2019 (juncoes e GROUP BY)
 # ---------------------------------------------------------------------------
 
 # A semana vem da data dos primeiros sintomas. O modo 6 do yearweek comeca a
 # semana no domingo e considera como semana 1 a primeira com 4 ou mais dias no
 # ano. "obitos" conta os casos daquela semana que evoluiram para obito, e nao
 # a data em que o obito ocorreu.
-Q6_SAZONALIDADE = """
+PAINEL_SAZONALIDADE = """
     select
         mod(yearweek(n.data_primeiros_sintomas, 6), 100) as semana,
         count(*) as notificacoes,
@@ -254,6 +256,7 @@ join notificacao on codigo_ibge = municipio_notificacao
 where municipio_notificacao = municipio_residencia
 """
 # paginação: como a Q4 devolve todas as notificações, isso seria DEMAIS, então tem que limitar
+P3_Q4_TOTAL = "select count(*) as total from (" + P3_Q4 + ") as consulta"
 P3_Q4_PAGINA = P3_Q4 + " order by numero_notificacao limit %(limite)s offset %(deslocamento)s"
 # com limit %(limite)s offset %(deslocamento)s, cada requisição traz só uma página (por exemplo 20 linhas). limit diz quantas linhas devolver, e offset diz quantas linhas do início pular. Na página 3, com 20 por página, o offset é 40.
 
@@ -279,4 +282,5 @@ left join detecta on detecta.numero_notificacao = notificacao.numero_notificacao
 left join agente on detecta.sigla_agente = agente.sigla
 left join municipio on municipio_notificacao = codigo_ibge
 """
+P3_Q6_TOTAL = "select count(*) as total from (" + P3_Q6 + ") as consulta"
 P3_Q6_PAGINA = P3_Q6 + " order by notificacao.numero_notificacao, agente.sigla, possui.sigla_comorbidade limit %(limite)s offset %(deslocamento)s"
