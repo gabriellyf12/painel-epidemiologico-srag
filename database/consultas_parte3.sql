@@ -1,4 +1,7 @@
--- Consultas da Parte 3 (versao entregue no relatorio).
+-- Consultas da Parte 3 usadas pela aplicacao (P3_Q1 a P3_Q6 em backend/queries.py).
+-- A Q1 mudou depois da entrega do relatorio da Parte 3: passou a contar apenas as
+-- notificacoes com resposta "nao" para a vacina contra gripe (vacinada_gripe = 2).
+-- O relatorio final precisa registrar e justificar essa alteracao.
 
 -- Q1: qtd com influenza tipo B e nao foram vacinadas 
 
