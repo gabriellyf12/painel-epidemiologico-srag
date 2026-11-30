@@ -88,6 +88,49 @@ export interface Semana {
   obitos: number
 }
 
+// Consultas da Parte 3 (numeracao do relatorio)
+export interface P3Quantidade {
+  qtd_flu_b: number
+}
+
+export interface P3Municipio {
+  nome: string
+  uf: string | null
+  total: number
+}
+
+export interface P3Idade {
+  media_idade: number | null
+}
+
+export interface P3Residencia {
+  numero_notificacao: number
+  nome: string
+}
+
+export interface P3Ficha {
+  numero_notificacao: number
+  data_notificacao: string | null
+  sexo: string | null
+  raca_cor: number | null
+  data_nascimento: string | null
+  sigla: string | null
+  descricao: string | null
+  sigla_comorbidade: string | null
+  nome: string | null
+  uf: string | null
+  evolucao: number | null
+}
+
+export interface Pagina<T> {
+  total: number
+  pagina: number
+  tamanho: number
+  itens: T[]
+}
+
+export type ConsultasSql = Record<'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'q6', string>
+
 export function montarQuery(filtros: Filtros, extras: Record<string, number> = {}): string {
   const parametros = new URLSearchParams()
   for (const [nome, valor] of Object.entries({ ...filtros, ...extras })) {
