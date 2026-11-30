@@ -28,7 +28,7 @@ export default function KpiCards({ filtros }: { filtros: Filtros }) {
           {erro}
         </p>
       )}
-      <dl className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-4 ${carregando ? 'opacity-50' : ''}`}>
+      <dl className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${carregando ? 'opacity-50' : ''}`}>
         {cartoes.map((cartao) => (
           <div key={cartao.rotulo} className="rounded-lg border border-black/10 bg-[#fcfcfb] p-4">
             <dt className="text-sm text-[#52514e]">{cartao.rotulo}</dt>

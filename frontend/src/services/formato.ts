@@ -5,10 +5,40 @@ const decimal = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 1,
 })
 
-export const fmtInteiro = (valor: number) => inteiro.format(valor)
-export const fmtDecimal = (valor: number | null) => (valor === null ? '—' : decimal.format(valor))
+// Valores ausentes aparecem como traco. Sem esse teste, o Intl mostraria null
+// como zero. A comparacao com == null cobre null e undefined.
+export const fmtInteiro = (valor: number | null) => (valor == null ? '—' : inteiro.format(valor))
+export const fmtDecimal = (valor: number | null) => (valor == null ? '—' : decimal.format(valor))
 export const fmtPercentual = (valor: number | null) =>
-  valor === null ? '—' : `${decimal.format(valor)}%`
+  valor == null ? '—' : `${decimal.format(valor)}%`
+
+// Codigos do dicionario de dados
+export const EVOLUCAO: Record<number, string> = {
+  1: 'Cura',
+  2: 'Óbito',
+  3: 'Óbito por outras causas',
+  9: 'Ignorado',
+}
+
+export const SUPORTE: Record<number, string> = {
+  1: 'Invasivo',
+  2: 'Não invasivo',
+  3: 'Não usou',
+  9: 'Ignorado',
+}
+
+export const RACAS: Record<number, string> = {
+  1: 'Branca',
+  2: 'Preta',
+  3: 'Amarela',
+  4: 'Parda',
+  5: 'Indígena',
+  9: 'Ignorado',
+}
+
+// Um codigo fora da lista continua visivel em vez de deixar a celula vazia
+export const rotulo = (nomes: Record<number, string>, codigo: number | null) =>
+  codigo == null ? '—' : (nomes[codigo] ?? `Código ${codigo}`)
 
 // "2019-03-05" -> "05/03/2019" sem passar por Date, que aplicaria fuso horario
 export const fmtData = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—')

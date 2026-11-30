@@ -9,6 +9,8 @@ interface Props {
   opcoes: Estado<OpcoesFiltros>
   // Na aba de casos criticos o filtro de agente nao se aplica
   semAgente: boolean
+  // Na aba da Parte 3 nenhum filtro se aplica
+  semFiltros: boolean
   erroIdade: string | null
 }
 
@@ -24,12 +26,26 @@ function Rotulo({ texto, children }: { texto: string; children: ReactNode }) {
   )
 }
 
-export default function FilterSidebar({ filtros, aoMudar, opcoes, semAgente, erroIdade }: Props) {
+export default function FilterSidebar({
+  filtros,
+  aoMudar,
+  opcoes,
+  semAgente,
+  semFiltros,
+  erroIdade,
+}: Props) {
   const mudar = (campo: keyof Filtros, valor: string) => aoMudar({ ...filtros, [campo]: valor })
   const dados = opcoes.dados
 
   return (
-    <aside className="space-y-4 border-b border-black/10 bg-[#87c5ff68] p-4 lg:sticky lg:top-[73px] h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+    <aside className="border-b border-black/10 bg-[#87c5ff68] p-4 lg:sticky lg:top-[79px] lg:h-[calc(100vh-79px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      {semFiltros && (
+        <p className="mb-3 rounded bg-white p-2 text-xs text-[#52514e]">
+          Os filtros não se aplicam às consultas da Parte 3.
+        </p>
+      )}
+      {/* Um fieldset desativado bloqueia todos os campos dentro dele */}
+      <fieldset disabled={semFiltros} className="min-w-0 space-y-4 disabled:opacity-50">
       <h2 className="text-sm font-semibold uppercase tracking-wide">Filtros globais</h2>
       {opcoes.erro && (
         <p role="alert" className="text-sm text-red-800">
@@ -130,6 +146,7 @@ export default function FilterSidebar({ filtros, aoMudar, opcoes, semAgente, err
       >
         Limpar filtros
       </button>
+      </fieldset>
     </aside>
   )
 }
