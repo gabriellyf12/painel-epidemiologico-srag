@@ -5,6 +5,8 @@ como parametros nomeados, no formato %(nome)s. Parametro nulo (None vira NULL)
 significa "sem filtro". A concatenacao abaixo junta apenas trechos fixos.
 
 Como o sinal de porcentagem marca os parametros, nao o use nos textos SQL.
+
+Ao final, estão as consultas que fizemos na parte 3 do relatório.
 """
 
 # ---------------------------------------------------------------------------
@@ -194,3 +196,87 @@ Q6_SAZONALIDADE = """
     group by semana
     order by semana
 """
+
+# -----------------------------------------------------------------------------
+# CONSULTAS QUE FIZEMOS NA PARTE 3
+# -----------------------------------------------------------------------------
+
+# Q1: qtd com influenza tipo B e nao foram vacinadas 
+
+P3_Q1 = """
+select count( notificacao.numero_notificacao) as qtd_flu_b 
+from notificacao 
+where vacinada_gripe = 2 and numero_notificacao 
+in (
+    select numero_notificacao 
+    from detecta 
+    where sigla_agente = 'FLU_B')
+"""
+
+# Q2: municipios com numero de obitos acima da media
+
+P3_Q2 = """
+select nome, uf, COUNT(*) as total
+from notificacao
+join municipio on municipio_notificacao = codigo_ibge
+where evolucao = 2
+group by codigo_ibge, nome, uf
+having COUNT(*) > (
+    select avg(total_mun)
+    from (
+        select COUNT(*) as total_mun
+        from notificacao
+        where evolucao = 2 and municipio_notificacao is not null
+        group by municipio_notificacao
+    ) as sub
+)
+ORDER BY total DESC
+"""
+
+# Q3: frequencia de todos os sintomas em casos que evoluiram para obito
+
+P3_Q3 = """
+select sigla, descricao, count(notificacao.numero_notificacao) as total_casos
+from sintoma
+left join apresenta on sigla_sintoma = sigla and resposta_sintoma = 1
+left join notificacao on apresenta.numero_notificacao = notificacao.numero_notificacao
+    and evolucao = 2
+group by sigla, descricao
+order by total_casos desc
+"""
+
+# Q4: notificacoes registradas no mesmo municipio de residencia
+
+P3_Q4= """
+select numero_notificacao, nome
+from municipio
+join notificacao on codigo_ibge = municipio_notificacao
+where municipio_notificacao = municipio_residencia
+"""
+# paginação: como a Q4 devolve todas as notificações, isso seria DEMAIS, então tem que limitar
+P3_Q4_PAGINA = P3_Q4 + " order by numero_notificacao limit %(limite)s offset %(deslocamento)s"
+# com limit %(limite)s offset %(deslocamento)s, cada requisição traz só uma página (por exemplo 20 linhas). limit diz quantas linhas devolver, e offset diz quantas linhas do início pular. Na página 3, com 20 por página, o offset é 40.
+
+# Q5: media de idade por obitos
+
+P3_Q5 = """
+select ROUND(AVG(TIMESTAMPDIFF(YEAR, data_nascimento, data_primeiros_sintomas)), 1) as media_idade
+from notificacao
+where data_nascimento is not null and evolucao = 2
+"""
+
+# Q6: ficha geral da notificacao
+
+P3_Q6 = """
+select distinct notificacao.numero_notificacao,
+    data_notificacao, sexo, raca_cor, data_nascimento,
+    agente.sigla, agente.descricao, possui.sigla_comorbidade,
+    municipio.nome, municipio.uf, evolucao
+from notificacao
+left join possui on possui.numero_notificacao = notificacao.numero_notificacao
+    and resposta = 1
+left join detecta on detecta.numero_notificacao = notificacao.numero_notificacao
+left join agente on detecta.sigla_agente = agente.sigla
+left join municipio on municipio_notificacao = codigo_ibge
+"""
+P3_Q6_PAGINA = P3_Q6 + " order by notificacao.numero_notificacao, agente.sigla, possui.sigla_comorbidade limit %(limite)s offset %(deslocamento)s"
