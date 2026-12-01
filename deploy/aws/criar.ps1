@@ -21,9 +21,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function Aws {
+function Invoke-Aws {
     # Executa a CLI; interrompe o script se ela falhar
-    $saida = & aws @args --region $Regiao
+    $saida = & aws.exe @args --region $Regiao
     if ($LASTEXITCODE -ne 0) { throw "Falha em: aws $($args -join ' ')" }
     return $saida
 }
@@ -40,11 +40,11 @@ if ($ArquivoSaida -like "$((Resolve-Path "$PSScriptRoot\..\..").Path)*") {
     throw 'Guarde o arquivo de saida fora do repositorio: ele contem senhas.'
 }
 
-$identidade = Aws sts get-caller-identity --output json | ConvertFrom-Json
+$identidade = Invoke-Aws sts get-caller-identity --output json | ConvertFrom-Json
 Write-Host "Conta: $($identidade.Account) | usuario: $($identidade.Arn.Split('/')[-1]) | regiao: $Regiao"
 
-$ami = Aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text
-$vpc = Aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text
+$ami = Invoke-Aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text
+$vpc = Invoke-Aws ec2 describe-vpcs --filters 'Name=isDefault,Values=true' --query 'Vpcs[0].VpcId' --output text
 if (-not $vpc -or $vpc -eq 'None') { throw 'Nao ha VPC padrao nesta regiao.' }
 
 $registro = [ordered]@{ regiao = $Regiao; conta = $identidade.Account }
@@ -52,11 +52,11 @@ function Salvar { $registro | ConvertTo-Json | Set-Content -LiteralPath $Arquivo
 
 try {
     $sufixo = Get-Date -Format 'yyyyMMddHHmm'
-    $sg = Aws ec2 create-security-group --group-name "srag-web-$sufixo" --description 'Painel SRAG: HTTP e HTTPS' --vpc-id $vpc --query GroupId --output text
+    $sg = Invoke-Aws ec2 create-security-group --group-name "srag-web-$sufixo" --description 'Painel SRAG: HTTP e HTTPS' --vpc-id $vpc --query GroupId --output text
     $registro.grupoSeguranca = $sg; Salvar
-    Aws ec2 authorize-security-group-ingress --group-id $sg --ip-permissions 'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0}]' 'IpProtocol=tcp,FromPort=443,ToPort=443,IpRanges=[{CidrIp=0.0.0.0/0}]' | Out-Null
+    Invoke-Aws ec2 authorize-security-group-ingress --group-id $sg --ip-permissions 'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0}]' 'IpProtocol=tcp,FromPort=443,ToPort=443,IpRanges=[{CidrIp=0.0.0.0/0}]' | Out-Null
 
-    $ip = Aws ec2 allocate-address --domain vpc --output json | ConvertFrom-Json
+    $ip = Invoke-Aws ec2 allocate-address --domain vpc --output json | ConvertFrom-Json
     $registro.ipFixoId = $ip.AllocationId; $registro.ip = $ip.PublicIp; Salvar
 
     $site = ($ip.PublicIp -replace '\.', '-') + '.sslip.io'
@@ -73,7 +73,7 @@ try {
     [IO.File]::WriteAllText($arquivoUserData, $dados, (New-Object Text.UTF8Encoding($false)))
 
     try {
-        $id = Aws ec2 run-instances --image-id $ami --instance-type $Tipo --security-group-ids $sg `
+        $id = Invoke-Aws ec2 run-instances --image-id $ami --instance-type $Tipo --security-group-ids $sg `
             --block-device-mappings "DeviceName=/dev/sda1,Ebs={VolumeSize=$DiscoGb,VolumeType=gp3,DeleteOnTermination=true}" `
             --metadata-options 'HttpTokens=required,HttpEndpoint=enabled' `
             --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=srag-painel}]' `
@@ -83,8 +83,8 @@ try {
 
     $registro.instancia = $id; $registro.tipo = $Tipo; $registro.url = "https://$site"; $registro.senhas = $senhas; Salvar
 
-    Aws ec2 wait instance-running --instance-ids $id
-    Aws ec2 associate-address --instance-id $id --allocation-id $ip.AllocationId | Out-Null
+    Invoke-Aws ec2 wait instance-running --instance-ids $id
+    Invoke-Aws ec2 associate-address --instance-id $id --allocation-id $ip.AllocationId | Out-Null
 
     Write-Host ''
     Write-Host "Instancia $id criada. Endereco: https://$site"

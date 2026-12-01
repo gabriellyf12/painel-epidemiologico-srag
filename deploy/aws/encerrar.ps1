@@ -11,20 +11,20 @@ $ErrorActionPreference = 'Stop'
 $r = Get-Content -LiteralPath $ArquivoSaida -Raw | ConvertFrom-Json
 $regiao = $r.regiao
 
-function Aws {
-    $saida = & aws @args --region $regiao
+function Invoke-Aws {
+    $saida = & aws.exe @args --region $regiao
     if ($LASTEXITCODE -ne 0) { throw "Falha em: aws $($args -join ' ')" }
     return $saida
 }
 
 if ($r.instancia) {
     Write-Host "Encerrando a instancia $($r.instancia)..."
-    Aws ec2 terminate-instances --instance-ids $r.instancia | Out-Null
-    Aws ec2 wait instance-terminated --instance-ids $r.instancia
+    Invoke-Aws ec2 terminate-instances --instance-ids $r.instancia | Out-Null
+    Invoke-Aws ec2 wait instance-terminated --instance-ids $r.instancia
 }
 if ($r.ipFixoId) {
     Write-Host "Liberando o IP fixo $($r.ip)..."
-    Aws ec2 release-address --allocation-id $r.ipFixoId
+    Invoke-Aws ec2 release-address --allocation-id $r.ipFixoId
 }
 if ($r.grupoSeguranca) {
     Write-Host "Apagando o grupo de seguranca $($r.grupoSeguranca)..."
