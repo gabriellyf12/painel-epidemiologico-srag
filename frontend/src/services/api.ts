@@ -1,5 +1,7 @@
 // Cliente HTTP e tipos das respostas da API
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+// Em desenvolvimento, a API roda em outra porta. Na versao compilada, o padrao
+// e o mesmo endereco da tela. VITE_API_URL sobrescreve nos dois casos.
+const BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
 
 // Texto vazio significa "sem filtro": o parametro nao e enviado
 export interface Filtros {
