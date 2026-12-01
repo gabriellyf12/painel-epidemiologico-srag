@@ -1,0 +1,11 @@
+.git
+.gitignore
+**/.env
+**/venv
+**/.venv
+**/__pycache__
+**/node_modules
+**/dist
+frontend/.vite
+# O dump e montado no banco por volume; nao precisa entrar nas imagens
+database/influ_dbPOPULADA.sql

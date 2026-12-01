@@ -1,0 +1,62 @@
+# Banco, API e tela num unico servidor. Rode a partir desta pasta:
+#   docker compose up -d --build
+# Variaveis exigidas (arquivo deploy/.env, ignorado pelo Git):
+#   DB_ROOT_PASSWORD, APP_DB_PASSWORD e, opcionalmente, SITE_ADDRESS
+name: srag
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?defina DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: influ_db
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD}
+    volumes:
+      - dados:/var/lib/mysql
+      - ../database/influ_dbPOPULADA.sql:/docker-entrypoint-initdb.d/01-dump.sql:ro
+      - ./mysql-init/02-usuario-leitura.sh:/docker-entrypoint-initdb.d/02-usuario-leitura.sh:ro
+    # Sem portas publicadas: so a API, dentro da rede do Docker, acessa o banco
+    healthcheck:
+      # Na carga inicial, o servidor temporario nao escuta TCP; o teste so passa
+      # quando o banco definitivo esta pronto
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 90
+      start_period: 30s
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: srag_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      DB_NAME: influ_db
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - caddy_dados:/data
+      - ./auth.caddy:/etc/caddy/auth.caddy:ro
+
+volumes:
+  dados:
+  caddy_dados:

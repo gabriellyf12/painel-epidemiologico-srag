@@ -1,0 +1,19 @@
+# SITE_ADDRESS vem do ambiente. Com um nome de dominio, o Caddy obtem o
+# certificado HTTPS sozinho. Sem ele, o padrao e HTTP na porta 80.
+{$SITE_ADDRESS::80} {
+	# Opcional: senha de acesso. O arquivo e criado pelo script de implantacao e
+	# fica vazio quando nao ha senha.
+	import /etc/caddy/auth.caddy
+
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
