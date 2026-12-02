@@ -15,7 +15,7 @@ const ABAS = [
   { id: 'sintomas', nome: 'Sintomas' },
   { id: 'agentes', nome: 'Agentes' },
   { id: 'criticos', nome: 'Casos críticos' },
-  { id: 'parte3', nome: 'Consultas da Parte 3' },
+  { id: 'parte3', nome: 'Consultas' },
 ] as const
 
 type Aba = (typeof ABAS)[number]['id']

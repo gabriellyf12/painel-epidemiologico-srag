@@ -129,7 +129,7 @@ function Conteudo({ linhas, filtroEvolucao }: { linhas: PanoramaUf[]; filtroEvol
           projectionConfig={{ center: [-54, -15], scale: 950 }}
           width={800}
           height={760}
-          style={{ width: '100%', height: 'auto', maxHeight: '70vh' }}
+          style={{ width: '100%', height: 'auto', maxHeight: 'calc(100vh - 475px)' }}
           aria-label={`Mapa do Brasil por UF: ${nome}`}
         >
           <Geographies geography={mapa}>
