@@ -102,10 +102,6 @@ export default function ParteTres() {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-[#52514e]">
-        As seis consultas da Parte 3, na numeração do relatório. Elas consideram o banco inteiro,
-        sem os filtros globais.
-      </p>
 
       <Painel
         titulo="Q1 · Influenza B sem vacina contra gripe"

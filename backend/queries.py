@@ -1,23 +1,14 @@
 """Consultas SQL usadas pela API.
-
-Ha dois grupos:
 - PAINEL_*: consultas do painel com filtros globais (especificacao tecnica).
 - P3_Q1 a P3_Q6: consultas da Parte 3. A numeracao Q1 a Q6 e a do relatorio.
 
-Os valores escolhidos pelo usuario NUNCA sao concatenados no SQL: eles vao
-como parametros nomeados, no formato %(nome)s. Parametro nulo (None vira NULL)
-significa "sem filtro". A concatenacao abaixo junta apenas trechos fixos.
-
-Como o sinal de porcentagem marca os parametros, nao o use nos textos SQL.
 """
 
 # ---------------------------------------------------------------------------
 # Trechos comuns aos filtros globais
 # ---------------------------------------------------------------------------
 
-# As duas juncoes devolvem no maximo uma linha por notificacao, entao nao
-# inflam contagens, somas e medias. Um JOIN direto com detecta repetiria a
-# notificacao que tem mais de um resultado positivo.
+# As duas juncoes devolvem uma linha por notificacao no max, nao inflam contagens, somas e medias. 
 _BASE = """
     from notificacao n
     left join municipio m on m.codigo_ibge = n.municipio_notificacao
@@ -50,7 +41,7 @@ _LETALIDADE = """
 """
 
 # ---------------------------------------------------------------------------
-# Opcoes dos filtros (consultas auxiliares)
+# Opcoes dos filtros
 # ---------------------------------------------------------------------------
 
 FILTRO_UFS = "select distinct uf from municipio where uf is not null order by uf"
@@ -74,11 +65,11 @@ PAINEL_KPIS = """
 """ + _BASE + " where " + _FILTROS
 
 # ---------------------------------------------------------------------------
-# Painel: panorama por UF de notificacao (GROUP BY e subconsultas escalares)
+# Painel: panorama por UF de notificacao 
 # ---------------------------------------------------------------------------
 
-# As subconsultas calculam a referencia nacional: aplicam os mesmos filtros,
-# menos o de UF.
+# As subconsultas pra calcular a referencia nacional: os mesmos filtros, menos o de UF.
+
 PAINEL_PANORAMA_UF = """
     select
         m.uf,
@@ -100,9 +91,7 @@ PAINEL_PANORAMA_UF = """
 # Painel: frequencia dos sintomas (LEFT JOIN e GROUP BY)
 # ---------------------------------------------------------------------------
 
-# Os filtros ficam dentro da subconsulta, que conta os sintomas do recorte. O
-# LEFT JOIN a partir de sintoma preserva os que nao tem ocorrencia, e o
-# coalesce mostra zero. Filtrar em um WHERE externo eliminaria esses sintomas.
+# Os filtros dentro da subconsulta, conta os sintomas do recorte. 
 PAINEL_SINTOMAS = """
     select s.sigla, s.descricao, coalesce(contagem.total, 0) as total_casos
     from sintoma s
@@ -121,8 +110,8 @@ PAINEL_SINTOMAS = """
 # Painel: agentes etiologicos por desfecho (juncoes entre 3+ tabelas e GROUP BY)
 # ---------------------------------------------------------------------------
 
-# count(distinct) evita contar duas vezes a notificacao positiva para o mesmo
-# agente nos dois metodos (RT-PCR e antigeno).
+# count(distinct) pra não contar duas vezes a notificacao positiva no mesmo
+# agente nos dois metodos.
 PAINEL_AGENTES = """
     select
         ag.sigla,
@@ -143,7 +132,7 @@ PAINEL_AGENTES = """
 """
 
 # ---------------------------------------------------------------------------
-# Painel: casos criticos, em UTI e sem agente detectado (NOT EXISTS)
+# Painel: casos criticos, em UTI e sem agente detectado
 # ---------------------------------------------------------------------------
 
 _CONDICAO_CRITICOS = """
@@ -180,13 +169,9 @@ PAINEL_CASOS_CRITICOS = """
 PAINEL_CASOS_CRITICOS_PAGINA = PAINEL_CASOS_CRITICOS + " limit %(limite)s offset %(deslocamento)s"
 
 # ---------------------------------------------------------------------------
-# Painel: casos e obitos por semana epidemiologica de 2019 (juncoes e GROUP BY)
+# Painel: casos e obitos por semana epidemiologica
 # ---------------------------------------------------------------------------
 
-# A semana vem da data dos primeiros sintomas. O modo 6 do yearweek comeca a
-# semana no domingo e considera como semana 1 a primeira com 4 ou mais dias no
-# ano. "obitos" conta os casos daquela semana que evoluiram para obito, e nao
-# a data em que o obito ocorreu.
 PAINEL_SAZONALIDADE = """
     select
         mod(yearweek(n.data_primeiros_sintomas, 6), 100) as semana,

@@ -1,4 +1,3 @@
-// Elementos compartilhados: cartao com estados de carga e tabela de apoio
 import type { ReactNode } from 'react'
 import type { Estado } from '../services/useDados'
 
@@ -34,7 +33,6 @@ export function Painel<T>({ titulo, descricao, estado, children, rodape }: Props
   )
 }
 
-// O texto da legenda usa a cor padrao; a identidade fica no marcador colorido
 export const textoDaLegenda = (nome: string) => <span className="text-[#0b0b0b]">{nome}</span>
 
 export function TabelaDados({ colunas, linhas }: { colunas: string[]; linhas: ReactNode[][] }) {

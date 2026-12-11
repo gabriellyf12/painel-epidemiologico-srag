@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { montarQuery, urlExportacao, type Filtros, type PaginaCasos } from '../services/api'
+import { montarQuery, type Filtros, type PaginaCasos } from '../services/api'
 import { EVOLUCAO, fmtData, fmtInteiro, rotulo, SUPORTE } from '../services/formato'
 import { useDados } from '../services/useDados'
 import Paginacao from './Paginacao'
@@ -18,8 +18,6 @@ const COLUNAS = [
   'Suporte ventilatório',
   'Comorbidades',
 ]
-
-const BOTAO = 'rounded border border-black/20 px-3 py-1.5 text-sm disabled:opacity-40'
 
 // O App recria este componente quando os filtros mudam, voltando a pagina 1
 export default function CasesTable({ filtros }: { filtros: Filtros }) {
@@ -40,11 +38,6 @@ export default function CasesTable({ filtros }: { filtros: Filtros }) {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm">{fmtInteiro(total)} casos no recorte</p>
-              {total > 0 && (
-                <a className={BOTAO} href={urlExportacao(filtros)}>
-                  Exportar CSV (todos os casos)
-                </a>
-              )}
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm tabular-nums">

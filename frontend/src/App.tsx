@@ -22,8 +22,7 @@ type Aba = (typeof ABAS)[number]['id']
 
 export default function App() {
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
-  // Filtros usados nas consultas: mudam apos uma pausa, para nao consultar o
-  // banco a cada tecla digitada na faixa etaria
+
   const [aplicados, setAplicados] = useState<Filtros>(SEM_FILTROS)
   const [aba, setAba] = useState<Aba>('mapa')
   const opcoes = useDados<OpcoesFiltros>('/api/filtros')
@@ -62,19 +61,19 @@ export default function App() {
         </div>
       </header>
 
-      {/* No celular os filtros ficam acima do conteudo */}
       <div className="flex flex-1 flex-col lg:flex-row">
-        <FilterSidebar
-          filtros={filtros}
-          aoMudar={setFiltros}
-          opcoes={opcoes}
-          semAgente={criticos}
-          semFiltros={parte3}
-          erroIdade={erroIdade}
-        />
-
+        {!parte3 && (
+          <FilterSidebar
+            filtros={filtros}
+            aoMudar={setFiltros}
+            opcoes={opcoes}
+            semAgente={criticos}
+            semFiltros={parte3}
+            erroIdade={erroIdade}
+          />
+        )}
+        
         <main className="min-w-0 flex-1 space-y-5 px-4 pb-6 sm:px-6">
-          {/* O bloco so fica fixo em telas largas, para nao cobrir o conteudo */}
           <div className="z-20 -mx-4 bg-slate-50/95 backdrop-blur pt-5 border-b border-slate-200 sm:-mx-6 lg:sticky lg:top-[79px]">
   {!parte3 && (
     <div className="px-4 pb-4 sm:px-6">

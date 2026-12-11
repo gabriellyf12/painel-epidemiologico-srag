@@ -5,14 +5,12 @@ import { CORES, fmtDecimal, fmtInteiro, fmtPercentual } from '../services/format
 import { useDados } from '../services/useDados'
 import { Painel, TabelaDados } from './Painel'
 
-// O glob permite abrir o painel mesmo sem o arquivo do mapa
 const arquivos = import.meta.glob('../assets/br-states.json', {
   eager: true,
   import: 'default',
 })
 const malha = Object.values(arquivos)[0] as any
 
-// Codigos de UF do IBGE (propriedade "codarea" da malha)
 const UF_POR_CODIGO: Record<string, string> = {
   '11': 'RO', '12': 'AC', '13': 'AM', '14': 'RR', '15': 'PA', '16': 'AP', '17': 'TO',
   '21': 'MA', '22': 'PI', '23': 'CE', '24': 'RN', '25': 'PB', '26': 'PE', '27': 'AL',
@@ -35,7 +33,6 @@ function ehHorario(anel: number[][]) {
 const orientar = (poligono: number[][][]) =>
   poligono.map((anel, i) => (ehHorario(anel) === (i === 0) ? anel : [...anel].reverse()))
 
-// Ajuste valido para arquivos GeoJSON (TopoJSON nao e tratado aqui)
 const mapa = malha && {
   ...malha,
   features: malha.features.map((f: any) => ({
@@ -134,8 +131,6 @@ function Conteudo({ linhas, filtroEvolucao }: { linhas: PanoramaUf[]; filtroEvol
         >
           <Geographies geography={mapa}>
             {({ geographies }) =>
-              // Os estados destacados sao desenhados por ultimo, para o
-              // contorno nao ficar encoberto pelos vizinhos
               geographies
                 .map((geo: any) => {
                   const uf = UF_POR_CODIGO[geo.properties.codarea] ?? geo.properties.sigla

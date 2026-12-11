@@ -28,7 +28,6 @@ export default function AgentsChart({ filtros }: { filtros: Filtros }) {
           <p className="text-sm text-[#52514e]">Nenhum agente detectado neste recorte.</p>
         ) : (
           <>
-            {/* No celular a legenda ocupa mais linhas */}
             <ResponsiveContainer width="100%" height={agentes.length * 36 + (estreita ? 140 : 90)}>
               <BarChart data={agentes} layout="vertical" stackOffset="expand">
                 <XAxis

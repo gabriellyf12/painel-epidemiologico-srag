@@ -16,14 +16,12 @@ logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(title="Painel Epidemiológico de SRAG")
 
-# Permite que o frontend (Vite) acesse a API. Somente leitura.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["GET"],
 )
 
-# Codigos do dicionario de dados. Nao ha tabela de dominio para a evolucao.
 EVOLUCOES = {
     1: "Cura",
     2: "Óbito",
@@ -37,7 +35,6 @@ def consultar(sql, parametros=()):
     try:
         return execute_query(sql, parametros)
     except ErroMySQL:
-        # O detalhe do erro fica no log do servidor, nao vai para o navegador
         logger.exception("Falha ao consultar o banco")
         raise HTTPException(status_code=503, detail="Banco de dados indisponível")
 
@@ -67,7 +64,6 @@ def filtros_globais(
 
 Filtros = Annotated[dict, Depends(filtros_globais)]
 
-# Limites da paginacao, usados por todas as rotas paginadas
 Pagina = Annotated[int, Query(ge=1, le=1_000_000)]
 Tamanho = Annotated[int, Query(ge=1, le=100)]
 
@@ -120,7 +116,7 @@ def panorama_uf(filtros: Filtros):
                 "letalidade": decimal_para_float(letalidade),
                 "letalidade_nacional": decimal_para_float(nacional),
                 "media_casos_por_uf": decimal_para_float(media_casos),
-                # Compara antes de arredondar
+
                 "letalidade_acima_da_media": (
                     letalidade is not None
                     and nacional is not None
@@ -176,7 +172,7 @@ def exportar_casos_criticos(filtros: Filtros):
         "comorbidades",
     ]
     arquivo = io.StringIO()
-    # Ponto e virgula e a marca BOM facilitam a abertura no Excel em portugues
+   
     escritor = csv.DictWriter(arquivo, fieldnames=colunas, delimiter=";")
     escritor.writeheader()
     escritor.writerows(linhas)

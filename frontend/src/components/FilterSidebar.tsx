@@ -41,10 +41,9 @@ export default function FilterSidebar({
     <aside className="border-b border-black/10 bg-[#87c5ff68] p-4 lg:sticky lg:top-[79px] lg:h-[calc(100vh-79px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
       {semFiltros && (
         <p className="mb-3 rounded bg-white p-2 text-xs text-[#52514e]">
-          Os filtros não se aplicam às consultas da Parte 3.
+          Os filtros não se aplicam às consultas  .
         </p>
       )}
-      {/* Um fieldset desativado bloqueia todos os campos dentro dele */}
       <fieldset disabled={semFiltros} className="min-w-0 space-y-4 disabled:opacity-50">
       <h2 className="text-sm font-semibold uppercase tracking-wide">Filtros globais</h2>
       {opcoes.erro && (

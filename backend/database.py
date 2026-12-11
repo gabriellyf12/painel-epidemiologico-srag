@@ -12,8 +12,7 @@ TAMANHO_DO_POOL = 5
 
 _pool = None
 _trava_criacao = Lock()
-# O pool do mysql-connector gera erro quando se esgota. O semaforo faz a
-# requisicao excedente esperar uma conexao ser devolvida.
+
 _vagas = BoundedSemaphore(TAMANHO_DO_POOL)
 
 
@@ -46,5 +45,4 @@ def execute_query(sql, parametros=()):
             finally:
                 cursor.close()
         finally:
-            # Em uma conexao de pool, close() a devolve ao pool
             conexao.close()

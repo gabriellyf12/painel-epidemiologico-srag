@@ -1,7 +1,6 @@
 // Cliente HTTP e tipos das respostas da API
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
-// Texto vazio significa "sem filtro": o parametro nao e enviado
 export interface Filtros {
   uf: string
   sexo: string
@@ -88,7 +87,6 @@ export interface Semana {
   obitos: number
 }
 
-// Consultas da Parte 3 (numeracao do relatorio)
 export interface P3Quantidade {
   qtd_flu_b: number
 }
